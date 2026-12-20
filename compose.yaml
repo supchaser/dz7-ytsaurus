@@ -1,0 +1,35 @@
+services:
+  yt:
+    image: ghcr.io/ytsaurus/local:stable
+    platform: linux/amd64
+    environment:
+      YT_PROXY: localhost:80
+      YT_FORCE_IPV4: "1"
+      YT_FORCE_IPV6: "0"
+      YT_USE_HOSTS: "0"
+      YTSERVER_ALL_PATH: /usr/bin/ytserver-all
+      YT_LOCAL_ROOT_PATH: /tmp
+      CSV01: '<columns=[visit_date;visits;visitors];field_separator=",";enable_column_names_header=%true>schemaful_dsv'
+      CSV02: '<columns=[page;views;visits];field_separator=",";enable_column_names_header=%true>schemaful_dsv'
+      CSV03: '<columns=[visits;carts;orders];field_separator=",";enable_column_names_header=%true>schemaful_dsv'
+      CSV04: '<columns=[channel;visits;orders;conversion_pct];field_separator=",";enable_column_names_header=%true>schemaful_dsv'
+      CSV05: '<columns=[device;carts;abandoned;abandon_pct];field_separator=",";enable_column_names_header=%true>schemaful_dsv'
+    command:
+      - --id
+      - primary
+      - --address-resolver-config
+      - '{enable_ipv4=%true;enable_ipv6=%false;}'
+      - --native-client-supported
+      - -c
+      - '{name=query-tracker}'
+      - -c
+      - '{name=yql-agent;config={path="/usr/bin";count=1;artifacts_path="/usr/bin"}}'
+    volumes:
+      - .:/lab:ro
+      - ./results:/lab/results
+    healthcheck:
+      test: ["CMD-SHELL", "yt query yql 'SELECT 1 AS ok;' --format json | grep -q ok"]
+      interval: 15s
+      timeout: 30s
+      start_period: 2m
+      retries: 12
